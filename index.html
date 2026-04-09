@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AI Orchestration — Learning Plan</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f2f2f7;
+  --bg2: #ffffff;
+  --bg3: #f2f2f7;
+  --surface: #ffffff;
+  --surface2: #f2f2f7;
+  --text: #1c1c1e;
+  --text2: #636366;
+  --text3: #aeaeb2;
+  --accent: #5E5CE6;
+  --accent2: #34C759;
+  --accent3: #FF9F0A;
+  --accent4: #FF453A;
+  --border: rgba(0,0,0,0.08);
+  --nav-h: 72px;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+}
+.dark {
+  --bg: #1c1c1e;
+  --bg2: #2c2c2e;
+  --bg3: #1c1c1e;
+  --surface: #2c2c2e;
+  --surface2: #3a3a3c;
+  --text: #ffffff;
+  --text2: #ebebf5cc;
+  --text3: #ebebf599;
+  --border: rgba(255,255,255,0.1);
+  --shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: 'Golos Text', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* LAYOUT */
+#app { height: 100vh; display: flex; flex-direction: column; }
+#content { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding-bottom: var(--nav-h); }
+#content::-webkit-scrollbar { display: none; }
+
+/* BOTTOM NAV */
+#nav {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  height: var(--nav-h);
+  background: var(--surface);
+  border-top: 0.5px solid var(--border);
+  display: flex;
+  padding-bottom: env(safe-area-inset-bottom, 0);
+  z-index: 100;
+}
+.nav-btn {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 3px; cursor: pointer;
+  color: var(--text3); font-size: 10px; font-weight: 500;
+  transition: color 0.15s;
+  user-select: none;
+  padding: 6px 0;
+}
+.nav-btn svg { transition: transform 0.15s; }
+.nav-btn.active { color: var(--accent); }
+.nav-btn.active svg { transform: scale(1.1); }
+
+/* PAGES */
+.page { display: none; padding: 0; }
+.page.active { display: block; }
+
+/* PAGE HEADER */
+.page-header {
+  padding: 16px 16px 8px;
+  position: sticky; top: 0;
+  background: var(--bg);
+  z-index: 10;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.page-header h1 { font-size: 28px; font-weight: 600; letter-spacing: -0.5px; }
+.page-header p { font-size: 13px; color: var(--text2); margin-top: 2px; }
+
+/* CARDS */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  margin: 0 16px 10px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.card-section { margin: 16px 0 0; padding: 0 16px; }
+.section-label {
+  font-size: 12px; font-weight: 600;
+  color: var(--text3); text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 20px 16px 8px;
+}
+
+/* PHASE CARD */
+.phase-card { margin: 0 16px 10px; }
+.phase-header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px; cursor: pointer;
+  user-select: none;
+}
+.phase-icon {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 600; flex-shrink: 0;
+}
+.phase-info { flex: 1; min-width: 0; }
+.phase-name { font-size: 15px; font-weight: 600; }
+.phase-meta { font-size: 12px; color: var(--text2); margin-top: 1px; }
+.phase-chevron {
+  color: var(--text3); transition: transform 0.25s;
+  display: flex; align-items: center;
+}
+.phase-chevron.open { transform: rotate(90deg); }
+.phase-progress-bar {
+  height: 3px; background: var(--border);
+  margin: 0 16px 14px;
+}
+.phase-progress-fill { height: 100%; border-radius: 2px; transition: width 0.4s; }
+.phase-body { display: none; border-top: 0.5px solid var(--border); }
+.phase-body.open { display: block; }
+.topic-group-title {
+  font-size: 11px; font-weight: 600; color: var(--text3);
+  text-transform: uppercase; letter-spacing: 0.05em;
+  padding: 10px 16px 4px;
+}
+.topic-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 9px 16px;
+  border-bottom: 0.5px solid var(--border);
+  cursor: pointer; transition: background 0.1s;
+}
+.topic-row:last-child { border-bottom: none; }
+.topic-row:active { background: var(--surface2); }
+.topic-cb {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid var(--text3); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+.topic-cb.done { background: var(--accent2); border-color: var(--accent2); }
+.topic-cb.done::after { content: ''; display: block; width: 6px; height: 10px; border: 2px solid #fff; border-top: none; border-left: none; transform: rotate(45deg) translate(-1px,-1px); }
+.topic-label { font-size: 14px; flex: 1; }
+.topic-label.done { color: var(--text3); text-decoration: line-through; }
+
+/* STATS GRID */
+.stats-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin: 0 16px 16px; }
+.stat-card {
+  background: var(--surface); border-radius: var(--radius-sm);
+  padding: 14px 10px; text-align: center;
+  box-shadow: var(--shadow);
+}
+.stat-num { font-size: 26px; font-weight: 600; letter-spacing: -0.5px; }
+.stat-lbl { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+/* BIG PROGRESS */
+.big-progress-card {
+  background: var(--accent); border-radius: var(--radius);
+  margin: 0 16px 16px; padding: 20px;
+  color: white; position: relative; overflow: hidden;
+  box-shadow: 0 4px 20px rgba(94,92,230,0.35);
+}
+.big-progress-card::before {
+  content: ''; position: absolute;
+  width: 200px; height: 200px; border-radius: 50%;
+  background: rgba(255,255,255,0.08);
+  top: -60px; right: -40px;
+}
+.big-progress-card h3 { font-size: 14px; font-weight: 500; opacity: 0.85; }
+.big-progress-pct { font-size: 52px; font-weight: 600; letter-spacing: -2px; line-height: 1; margin: 8px 0; }
+.big-progress-track { background: rgba(255,255,255,0.25); border-radius: 4px; height: 6px; margin-top: 12px; }
+.big-progress-fill { background: white; height: 6px; border-radius: 4px; transition: width 0.5s cubic-bezier(0.4,0,0.2,1); }
+
+/* PHASE PROGRESS ROWS */
+.phase-prog-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 0.5px solid var(--border);
+}
+.phase-prog-row:last-child { border-bottom: none; }
+.phase-prog-icon {
+  width: 30px; height: 30px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 600; flex-shrink: 0;
+}
+.phase-prog-info { flex: 1; min-width: 0; }
+.phase-prog-name { font-size: 13px; font-weight: 500; }
+.phase-prog-bar-wrap { background: var(--surface2); border-radius: 3px; height: 4px; margin-top: 4px; }
+.phase-prog-bar { height: 4px; border-radius: 3px; transition: width 0.4s; }
+.phase-prog-count { font-size: 12px; color: var(--text2); text-align: right; min-width: 36px; }
+
+/* SEARCH */
+.search-wrap { padding: 8px 16px 4px; }
+.search-input {
+  width: 100%; padding: 10px 14px 10px 36px;
+  background: var(--surface); border: none; outline: none;
+  border-radius: var(--radius-sm); font-size: 15px;
+  color: var(--text); font-family: inherit;
+  box-shadow: var(--shadow);
+}
+.search-wrap { position: relative; }
+.search-icon {
+  position: absolute; left: 28px; top: 50%;
+  transform: translateY(-50%); color: var(--text3); pointer-events: none;
+}
+#topics-list { padding-bottom: 8px; }
+.all-topic-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 0.5px solid var(--border);
+  cursor: pointer; background: var(--surface);
+  transition: background 0.1s;
+}
+.all-topic-row:active { background: var(--surface2); }
+.topic-phase-badge {
+  width: 24px; height: 24px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 600; flex-shrink: 0;
+}
+
+/* INFO TAB */
+.info-card { background: var(--surface); border-radius: var(--radius); margin: 0 16px 10px; padding: 16px; box-shadow: var(--shadow); }
+.info-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+.info-card p, .info-card li { font-size: 14px; color: var(--text2); line-height: 1.6; }
+.info-card ol { padding-left: 18px; }
+.info-card li { margin-bottom: 6px; }
+.info-card code {
+  font-family: 'Courier New', monospace;
+  background: var(--surface2); padding: 1px 5px;
+  border-radius: 4px; font-size: 13px; color: var(--accent);
+}
+.step-num {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--accent); color: white;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 600; flex-shrink: 0;
+}
+.step-row { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.step-text { font-size: 14px; color: var(--text2); line-height: 1.5; padding-top: 3px; }
+.copy-btn {
+  display: block; width: 100%; margin-top: 8px;
+  padding: 10px; background: var(--surface2);
+  border: none; border-radius: var(--radius-sm);
+  font-size: 13px; color: var(--accent); cursor: pointer;
+  font-family: inherit; font-weight: 500;
+  transition: opacity 0.15s;
+}
+.copy-btn:active { opacity: 0.7; }
+.badge-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 10px; border-radius: 20px;
+  font-size: 12px; font-weight: 500;
+}
+
+/* TOAST */
+#toast {
+  position: fixed; bottom: calc(var(--nav-h) + 12px);
+  left: 50%; transform: translateX(-50%) translateY(20px);
+  background: rgba(50,50,50,0.92); color: white;
+  padding: 8px 18px; border-radius: 20px;
+  font-size: 13px; opacity: 0;
+  transition: all 0.25s; pointer-events: none; white-space: nowrap;
+  z-index: 200;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ANIMATIONS */
+@keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+.page.active .card, .page.active .phase-card,
+.page.active .stats-grid, .page.active .big-progress-card,
+.page.active .info-card {
+  animation: fadeUp 0.25s ease both;
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="content">
+
+    <!-- PAGE: ROADMAP -->
+    <div class="page active" id="page-roadmap">
+      <div class="page-header">
+        <h1>Роадмап</h1>
+        <p>AI Orchestration Systems</p>
+      </div>
+      <div id="roadmap-list"></div>
+    </div>
+
+    <!-- PAGE: PROGRESS -->
+    <div class="page" id="page-progress">
+      <div class="page-header">
+        <h1>Прогресс</h1>
+      </div>
+      <div class="big-progress-card">
+        <h3>Общий прогресс</h3>
+        <div class="big-progress-pct" id="big-pct">0%</div>
+        <div id="big-done-label" style="font-size:13px;opacity:0.85">0 из 0 тем</div>
+        <div class="big-progress-track">
+          <div class="big-progress-fill" id="big-bar" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-num" id="s-done" style="color:var(--accent2)">0</div><div class="stat-lbl">изучено</div></div>
+        <div class="stat-card"><div class="stat-num" id="s-left" style="color:var(--accent3)">0</div><div class="stat-lbl">осталось</div></div>
+        <div class="stat-card"><div class="stat-num" id="s-phases" style="color:var(--accent)">0</div><div class="stat-lbl">этапов<br>завершено</div></div>
+      </div>
+      <div class="section-label">По этапам</div>
+      <div class="card" id="phase-progress-list"></div>
+    </div>
+
+    <!-- PAGE: TOPICS -->
+    <div class="page" id="page-topics">
+      <div class="page-header">
+        <h1>Темы</h1>
+      </div>
+      <div class="search-wrap" style="padding:0 16px 8px;position:relative;">
+        <svg class="search-icon" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input class="search-input" id="search" placeholder="Поиск по темам..." type="search" oninput="filterTopics(this.value)">
+      </div>
+      <div id="topics-list"></div>
+    </div>
+
+    <!-- PAGE: INFO -->
+    <div class="page" id="page-info">
+      <div class="page-header">
+        <h1>Настройка</h1>
+        <p>Как подключить к Telegram</p>
+      </div>
+
+      <div class="info-card">
+        <h3>📋 Шаги для запуска</h3>
+        <div style="margin-top:12px;">
+          <div class="step-row"><div class="step-num">1</div><div class="step-text">Загрузи <code>index.html</code> на GitHub Pages и получи ссылку вида <code>https://username.github.io/repo/</code></div></div>
+          <div class="step-row"><div class="step-num">2</div><div class="step-text">Открой <code>@BotFather</code> в Telegram, создай нового бота командой <code>/newbot</code></div></div>
+          <div class="step-row"><div class="step-num">3</div><div class="step-text">Напиши <code>/newapp</code> — BotFather попросит ссылку на твою страницу. Вставь URL с GitHub Pages</div></div>
+          <div class="step-row"><div class="step-num">4</div><div class="step-text">Готово! Открывай Mini App через бота или добавь кнопку в меню командой <code>/setmenubutton</code></div></div>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <h3>🚀 Деплой на GitHub Pages</h3>
+        <ol>
+          <li>Создай новый репозиторий на GitHub</li>
+          <li>Загрузи <code>index.html</code> в корень репозитория</li>
+          <li>Зайди в <strong>Settings → Pages</strong></li>
+          <li>Выбери ветку <code>main</code>, папку <code>/ (root)</code></li>
+          <li>Нажми Save — через минуту сайт будет доступен</li>
+        </ol>
+      </div>
+
+      <div class="info-card">
+        <h3>⚡ Быстрый старт через командную строку</h3>
+        <button class="copy-btn" onclick="copyCmd()">📋 Скопировать команды</button>
+        <div id="cmd-text" style="margin-top:10px;font-family:monospace;font-size:12px;color:var(--text2);line-height:1.8;">
+          git init<br>
+          git add index.html<br>
+          git commit -m "init mini app"<br>
+          git branch -M main<br>
+          git remote add origin https://github.com/USER/REPO.git<br>
+          git push -u origin main
+        </div>
+      </div>
+
+      <div class="info-card">
+        <h3>ℹ️ О приложении</h3>
+        <p>Интерактивный план обучения по AI Orchestration Systems на основе роадмапа roadmap.sh</p>
+        <div class="badge-row" style="margin-top:10px;">
+          <span class="badge" style="background:rgba(94,92,230,0.12);color:var(--accent)">8 этапов</span>
+          <span class="badge" style="background:rgba(52,199,89,0.12);color:var(--accent2)" id="badge-total">... тем</span>
+          <span class="badge" style="background:rgba(255,159,10,0.12);color:var(--accent3)">~20 недель</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+  <nav id="nav">
+    <div class="nav-btn active" onclick="switchTab('roadmap',this)">
+      <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Роадмап
+    </div>
+    <div class="nav-btn" onclick="switchTab('progress',this)">
+      <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      Прогресс
+    </div>
+    <div class="nav-btn" onclick="switchTab('topics',this)">
+      <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      Темы
+    </div>
+    <div class="nav-btn" onclick="switchTab('info',this)">
+      <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      Инфо
+    </div>
+  </nav>
+</div>
+<div id="toast"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const PHASES = [
+  { id:1, name:"Основы оркестрации", weeks:"1–2 нед.", level:"easy", color:"#5E5CE6",
+    groups:[
+      { label:"Ключевые концепции", topics:["Workflow automation","Agentic behavior","State management","Event driven architecture","Pipeline definition","Task distribution"] },
+      { label:"Паттерны проектирования", topics:["Sequential execution","Parallel processing","Human in loop","Recursive task chaining","Error recovery strategies","Compensating transactions"] }
+    ]
+  },
+  { id:2, name:"Управление моделями", weeks:"2–3 нед.", level:"easy", color:"#30B0C7",
+    groups:[
+      { label:"LLM интеграция", topics:["Model selection criteria","Context window handling","Prompt templating","Token usage tracking","Temperature control","Streaming response management"] },
+      { label:"Интероперабельность", topics:["Unified API layers","Model fallback mechanisms","Model routing strategies","Latency optimization","Cost monitoring","Standardized output formats"] }
+    ]
+  },
+  { id:3, name:"Агентные архитектуры", weeks:"3–4 нед.", level:"mid", color:"#FF9F0A",
+    groups:[
+      { label:"Основы агентов", topics:["Goal decomposition","Tool calling capabilities","Memory persistence","Persona definition","Reasoning cycles","Action planning"] },
+      { label:"Мультиагентные системы", topics:["Hierarchical task allocation","Inter agent communication","Conflict resolution","Consensus mechanisms","Peer to peer coordination"] }
+    ]
+  },
+  { id:4, name:"Память и контекст", weeks:"2–3 нед.", level:"mid", color:"#BF5AF2",
+    groups:[
+      { label:"Краткосрочная память", topics:["Conversational history","Sliding window buffers","Context compression","Session state persistence"] },
+      { label:"Долгосрочная память", topics:["Vector database integration","Semantic search retrieval","Document ingestion pipelines","Knowledge graph structures","Entity extraction","Information summarization","Recent action logging","Transient data caching"] }
+    ]
+  },
+  { id:5, name:"Инструменты и интеграции", weeks:"2–3 нед.", level:"mid", color:"#FF6B6B",
+    groups:[
+      { label:"Внешние API", topics:["Web search tools","Code execution sandboxes","Database query interfaces","File system interaction","Third party service hooks","Authentication flow handling"] },
+      { label:"Function Calling", topics:["Schema definition","Argument validation","Execution tracking","Response parsing","Error trapping","Security boundary enforcement"] }
+    ]
+  },
+  { id:6, name:"Конвейеры данных", weeks:"2–3 нед.", level:"mid", color:"#34C759",
+    groups:[
+      { label:"Стратегии загрузки", topics:["Real time stream processing","Batch document processing","Unstructured data parsing","Text normalization","Natural language processing","Text vectorization","Sentiment analysis"] },
+      { label:"Трансформация данных", topics:["Data enrichment","Entity linking","Format conversion","Metadata tagging","Data quality validation"] }
+    ]
+  },
+  { id:7, name:"Масштабируемость", weeks:"3–4 нед.", level:"hard", color:"#FF453A",
+    groups:[
+      { label:"Инфраструктура", topics:["Horizontal scaling strategies","Container orchestration","Load balancing","Resource allocation","Networking latency reduction","High availability design"] },
+      { label:"Анализ узких мест", topics:["Throughput optimization","Concurrent request management","Cache hit ratio","Queue depth monitoring","Resource saturation levels","Timeout management"] },
+      { label:"Телеметрия", topics:["Request logging","Performance metrics","System health checks","Trace analysis","Event audit trails","Alerting thresholds"] },
+      { label:"Оценка качества", topics:["Response quality assessment","Hallucination detection","Accuracy benchmarking","Bias measurement","Latency reporting","Cost per request analysis"] }
+    ]
+  },
+  { id:8, name:"Безопасность", weeks:"2 нед.", level:"hard", color:"#636366",
+    groups:[
+      { label:"Защита и права", topics:["Identity management","Role based permissions","Prompt injection protection"] }
+    ]
+  }
+];
+
+const LEVEL_LABEL = { easy:"начальный", mid:"средний", hard:"продвинутый" };
+const LEVEL_COLOR = { easy:"#34C759", mid:"#FF9F0A", hard:"#FF453A" };
+const TOTAL = PHASES.reduce((s,p)=>s+p.groups.reduce((s2,g)=>s2+g.topics.length,0),0);
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let done = {};
+function save() { try { localStorage.setItem('aio_v2', JSON.stringify(done)); } catch(e){} }
+function load() { try { const d=localStorage.getItem('aio_v2'); if(d) done=JSON.parse(d); } catch(e){} }
+load();
+
+function key(phaseId, topic) { return `p${phaseId}::${topic}`; }
+function isDone(phaseId, topic) { return !!done[key(phaseId,topic)]; }
+function toggle(phaseId, topic) {
+  const k = key(phaseId,topic);
+  done[k] = !done[k];
+  save();
+  updateAll();
+}
+
+function phaseDone(p) { return p.groups.reduce((s,g)=>s+g.topics.filter(t=>isDone(p.id,t)).length,0); }
+function phaseTotal(p) { return p.groups.reduce((s,g)=>s+g.topics.length,0); }
+function totalDone() { return Object.values(done).filter(Boolean).length; }
+function completedPhases() { return PHASES.filter(p=>phaseDone(p)===phaseTotal(p)).length; }
+
+// ── TELEGRAM ──────────────────────────────────────────────────────────────────
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) {
+  tg.ready();
+  tg.expand();
+  if (tg.colorScheme === 'dark') document.documentElement.classList.add('dark');
+}
+
+// ── BUILD ROADMAP ─────────────────────────────────────────────────────────────
+function buildRoadmap() {
+  const list = document.getElementById('roadmap-list');
+  list.innerHTML = '';
+  PHASES.forEach(p => {
+    const pDone = phaseDone(p), pTotal = phaseTotal(p);
+    const pct = Math.round(pDone/pTotal*100);
+    const el = document.createElement('div');
+    el.className = 'card phase-card';
+    let groupsHTML = '';
+    p.groups.forEach(g => {
+      groupsHTML += `<div class="topic-group-title">${g.label}</div>`;
+      g.topics.forEach(t => {
+        const d = isDone(p.id,t);
+        groupsHTML += `<div class="topic-row" onclick="toggle(${p.id},'${t.replace(/'/g,"\\'")}')">
+          <div class="topic-cb${d?' done':''}"></div>
+          <span class="topic-label${d?' done':''}">${t}</span>
+        </div>`;
+      });
+    });
+    el.innerHTML = `
+      <div class="phase-header" onclick="togglePhase(this)">
+        <div class="phase-icon" style="background:${p.color}22;color:${p.color}">${p.id}</div>
+        <div class="phase-info">
+          <div class="phase-name">${p.name}</div>
+          <div class="phase-meta">${p.weeks} · ${LEVEL_LABEL[p.level]} · ${pDone}/${pTotal}</div>
+        </div>
+        <div class="phase-chevron"><svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></div>
+      </div>
+      <div class="phase-progress-bar">
+        <div class="phase-progress-fill" style="width:${pct}%;background:${p.color}"></div>
+      </div>
+      <div class="phase-body">${groupsHTML}</div>`;
+    list.appendChild(el);
+  });
+}
+
+function togglePhase(header) {
+  const body = header.parentElement.querySelector('.phase-body');
+  const chevron = header.querySelector('.phase-chevron');
+  body.classList.toggle('open');
+  chevron.classList.toggle('open');
+}
+
+// ── BUILD PROGRESS ────────────────────────────────────────────────────────────
+function updateProgress() {
+  const td = totalDone(), pct = Math.round(td/TOTAL*100);
+  document.getElementById('big-pct').textContent = pct+'%';
+  document.getElementById('big-bar').style.width = pct+'%';
+  document.getElementById('big-done-label').textContent = `${td} из ${TOTAL} тем`;
+  document.getElementById('s-done').textContent = td;
+  document.getElementById('s-left').textContent = TOTAL-td;
+  document.getElementById('s-phases').textContent = completedPhases();
+
+  const list = document.getElementById('phase-progress-list');
+  list.innerHTML = '';
+  PHASES.forEach(p => {
+    const pd = phaseDone(p), pt = phaseTotal(p), pp = Math.round(pd/pt*100);
+    const row = document.createElement('div');
+    row.className = 'phase-prog-row';
+    row.innerHTML = `
+      <div class="phase-prog-icon" style="background:${p.color}22;color:${p.color}">${p.id}</div>
+      <div class="phase-prog-info">
+        <div class="phase-prog-name">${p.name}</div>
+        <div class="phase-prog-bar-wrap">
+          <div class="phase-prog-bar" style="width:${pp}%;background:${p.color}"></div>
+        </div>
+      </div>
+      <div class="phase-prog-count">${pd}/${pt}</div>`;
+    list.appendChild(row);
+  });
+}
+
+// ── BUILD TOPICS ──────────────────────────────────────────────────────────────
+function buildTopics(query='') {
+  const list = document.getElementById('topics-list');
+  list.innerHTML = '';
+  const q = query.toLowerCase().trim();
+  let count = 0;
+  PHASES.forEach(p => {
+    p.groups.forEach(g => {
+      g.topics.forEach(t => {
+        if (q && !t.toLowerCase().includes(q) && !p.name.toLowerCase().includes(q)) return;
+        count++;
+        const d = isDone(p.id,t);
+        const row = document.createElement('div');
+        row.className = 'all-topic-row';
+        row.innerHTML = `
+          <div class="topic-phase-badge" style="background:${p.color}22;color:${p.color}">${p.id}</div>
+          <div class="topic-cb${d?' done':''}" style="margin-left:0"></div>
+          <span class="topic-label${d?' done':''}" style="font-size:14px">${t}</span>`;
+        row.onclick = () => { toggle(p.id,t); buildTopics(query); };
+        list.appendChild(row);
+      });
+    });
+  });
+  if (!count) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'text-align:center;padding:40px 16px;color:var(--text3);font-size:14px;';
+    empty.textContent = 'Ничего не найдено';
+    list.appendChild(empty);
+  }
+}
+function filterTopics(v) { buildTopics(v); }
+
+// ── FULL REFRESH ──────────────────────────────────────────────────────────────
+function updateAll() {
+  buildRoadmap();
+  updateProgress();
+  buildTopics(document.getElementById('search').value);
+  document.getElementById('badge-total').textContent = TOTAL + ' тем';
+}
+
+// ── TABS ──────────────────────────────────────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('content').scrollTop = 0;
+}
+
+// ── COPY ──────────────────────────────────────────────────────────────────────
+function copyCmd() {
+  const text = `git init\ngit add index.html\ngit commit -m "init mini app"\ngit branch -M main\ngit remote add origin https://github.com/USER/REPO.git\ngit push -u origin main`;
+  navigator.clipboard && navigator.clipboard.writeText(text);
+  showToast('Команды скопированы!');
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2000);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+updateAll();
+</script>
+</body>
+</html>
